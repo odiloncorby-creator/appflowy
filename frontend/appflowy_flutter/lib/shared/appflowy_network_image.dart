@@ -185,13 +185,18 @@ class FlowyNetworkImageState extends State<FlowyNetworkImage> {
 
   Map<String, String> _buildRequestHeader() {
     final header = <String, String>{};
-    final token = widget.userProfilePB?.token;
-    if (token != null) {
-      try {
-        final decodedToken = jsonDecode(token);
-        header['Authorization'] = 'Bearer ${decodedToken['access_token']}';
-      } catch (e) {
-        Log.error('Unable to decode token: $e');
+    // Only add authorization header for AppFlowy Cloud URLs to prevent
+    // credential leakage to external/attacker-controlled servers.
+    // External image URLs should never receive the user's bearer token.
+    if (widget.url.isAppFlowyCloudUrl) {
+      final token = widget.userProfilePB?.token;
+      if (token != null) {
+        try {
+          final decodedToken = jsonDecode(token);
+          header['Authorization'] = 'Bearer ${decodedToken['access_token']}';
+        } catch (e) {
+          Log.error('Unable to decode token: $e');
+        }
       }
     }
     return header;
